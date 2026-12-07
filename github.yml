@@ -1,0 +1,29 @@
+# =========================================================
+# github.yml — synchro GitLab → GitHub
+# À chaque push sur GitLab, recopie le dépôt sur GitHub.
+# Ce fichier est chargé par .gitlab-ci.yml (ligne "include").
+#
+# Variable à créer dans GitLab : Settings → CI/CD → Variables
+#   GITHUB_TOKEN = jeton GitHub (classic, case "repo")
+#   cocher "Masked", décocher "Protect variable"
+# =========================================================
+
+variables:
+  GIT_DEPTH: 0   # historique complet (obligatoire pour pousser vers GitHub)
+  GITHUB_REPO: "jdosec/5gesl1ri_2026-2027_e311_timeboardshare_breaktimer"
+
+sync-github:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git
+  script:
+    - |
+      if [ -z "$GITHUB_TOKEN" ]; then
+        echo "ERREUR : la variable GITHUB_TOKEN n'existe pas."
+        echo "Ajoute-la dans Settings > CI/CD > Variables (Masked coché, Protect variable décoché)."
+        exit 1
+      fi
+    - git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO}.git" "HEAD:refs/heads/${CI_COMMIT_BRANCH}"
+  rules:
+    - if: $CI_COMMIT_BRANCH
