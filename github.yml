@@ -1,13 +1,53 @@
-variables:
-  GIT_DEPTH: 0   # historique complet (obligatoire pour pousser vers GitHub)
-  GITHUB_REPO: "jdosec/5gesl1ri_2026-2027_e311_timeboardshare_breaktimer"
+# =========================================================
+# Pipeline GitHub (GitHub Actions) du ScreenTimer
+# Équivalent du job "pages" de .gitlab-ci.yml :
+# à chaque push sur main (donc à chaque synchro depuis GitLab),
+# GitHub publie le site sur GitHub Pages.
+# =========================================================
+name: Déploiement GitHub Pages
 
-sync-github:
-  stage: deploy
-  image: alpine:latest
-  before_script:
-    - apk add --no-cache git
-  script:
-    - git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO}.git" "HEAD:refs/heads/${CI_COMMIT_BRANCH}"
-  rules:
-    - if: $CI_COMMIT_BRANCH && $GITHUB_TOKEN
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # bouton "Run workflow" dans l'onglet Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Préparer le site
+        run: |
+          mkdir -p public
+          cp index.html style.css script.js public/
+          if [ -f config.json ]; then cp config.json public/; fi
+
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Envoyer le site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publier sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Afficher le lien du site
+        run: |
+          echo "### 🌐 Site en ligne : ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
