@@ -1,4 +1,4 @@
-# ScreenTimer ⏱️
+# ScreenTimer 
  
 Écran de minuteur à projeter pendant un **examen** ou une **pause** : temps restant, consignes et FAQ, avec le même affichage dans tous les locaux.
  
